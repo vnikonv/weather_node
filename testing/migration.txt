@@ -1,0 +1,10 @@
+CREATE TABLE weather (
+    id SERIAL PRIMARY KEY,
+    location TEXT NOT NULL,
+    date TEXT NOT NULL,
+    p_temp INT NOT NULL,
+    p_pressure INT NOT NULL,
+    forecast TEXT NOT NULL,
+    f_temp INT NOT NULL,
+    f_pressure INT NOT NULL
+);

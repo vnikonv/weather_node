@@ -1,0 +1,5 @@
+# Products
+curl -i -X POST -H "Content-Type: application/json" "http://localhost:3000/api/forecast" -d '{"location":"Starks Pond","date":"17.12.2025","p_temp":15,"p_pressure":700,"forecast":"Tomorrow it is expected to be 20 °C, no rain, mild wind","f_temp":20,"f_pressure":711}'
+curl -i -X PATCH -H "Content-Type: application/json" "http://localhost:3000/api/location/1" -d '{"p_pressure":725}'
+curl -i "http://localhost:3000/api/location/1"
+curl -i -X DELETE "http://localhost:3000/api/forecast/3"

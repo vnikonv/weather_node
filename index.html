@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Weather CRUD</title>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <style>
+        body{font-family:Arial,Helvetica,sans-serif;background:#f4f7fb;margin:0;padding:20px}
+        .wrap{max-width:1100px;margin:0 auto;background:#fff;padding:20px;border-radius:8px;box-shadow:0 6px 18px rgba(16,24,40,0.06)}
+        h1{margin:0 0 10px}
+        .grid{display:flex;gap:20px;flex-wrap:wrap}
+        .col{flex:1;min-width:300px;background:#fbfcff;padding:16px;border-radius:8px;border:1px solid #eef3ff;box-shadow:0 4px 12px rgba(11,84,160,0.04)}
+        table{width:100%;border-collapse:collapse;margin-top:8px}
+        th,td{padding:8px;border:1px solid #eee;text-align:left}
+        form input,form select,form textarea{width:100%;padding:8px;margin:6px 0;border:1px solid #ddd;border-radius:6px}
+        .btn{display:inline-block;padding:8px 12px;background:#0b74d1;color:#fff;border-radius:6px;text-decoration:none;cursor:pointer;margin-right:6px}
+        .btn-danger{background:#dc2626}
+        .small{font-size:12px;color:#666}
+        .decor-img{margin:auto;display:block}
+        @media(max-width:900px){.decor-img{float:none;display:block;margin:12px auto}}
+    </style>
+</head>
+<body>
+<div class="wrap">
+    <h1>Weather: Forecast & Location CRUD for IoT System Locations</h1>
+    <p class="small">Uses endpoints: <strong>/api/forecast</strong> and <strong>/api/location</strong></p>
+    <div style="overflow:hidden">
+        <img src="forecast.jpg" alt="Forecast decoration" class="decor-img" />
+    </div>
+
+    <div class="grid">
+        <div class="col">
+            <h2>Forecasts</h2>
+            <button id="refreshForecasts" class="btn">Refresh</button>
+            <table id="forecastsTable">
+                <thead><tr><th>ID</th><th>Date</th><th>F Temp</th><th>F Pressure</th><th>Forecast</th><th>Actions</th></tr></thead>
+                <tbody></tbody>
+            </table>
+
+            <h3 style="margin-top:14px">Create / Edit Forecast</h3>
+            <form id="forecastForm">
+                <input type="hidden" id="f-id" />
+                <label>Date</label>
+                <input id="f-date" type="text" placeholder="YYYY-MM-DD or any string" required />
+                <label>Forecast Temp (f_temp)</label>
+                <input id="f-temp" type="number" required />
+                <label>Forecast Pressure (f_pressure)</label>
+                <input id="f-pressure" type="number" required />
+                <label>Forecast Text</label>
+                <textarea id="f-forecast" rows="2" required></textarea>
+                <label>Location (required for create)</label>
+                <input id="f-location" type="text" />
+                <label>P Temp (p_temp) — required for create</label>
+                <input id="f-p-temp" type="number" />
+                <label>P Pressure (p_pressure) — required for create</label>
+                <input id="f-p-pressure" type="number" />
+                <div style="margin-top:8px">
+                    <button type="submit" class="btn">Save Forecast</button>
+                    <button type="button" id="f-reset" class="btn btn-danger">Reset</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="col">
+            <h2>Locations</h2>
+            <button id="refreshLocations" class="btn">Refresh</button>
+            <table id="locationsTable">
+                <thead><tr><th>ID</th><th>Location</th><th>P Temp</th><th>P Pressure</th><th>Actions</th></tr></thead>
+                <tbody></tbody>
+            </table>
+
+            <h3 style="margin-top:14px">Create / Edit Location</h3>
+            <form id="locationForm">
+                <input type="hidden" id="l-id" />
+                <label>Location</label>
+                <input id="l-location" type="text" required />
+                <label>P Temp</label>
+                <input id="l-p-temp" type="number" required />
+                <label>P Pressure</label>
+                <input id="l-p-pressure" type="number" required />
+                <label>Date (required for create)</label>
+                <input id="l-date" type="text" />
+                <label>Forecast (required for create)</label>
+                <input id="l-forecast" type="text" />
+                <label>F Temp (required for create)</label>
+                <input id="l-f-temp" type="number" />
+                <label>F Pressure (required for create)</label>
+                <input id="l-f-pressure" type="number" />
+                <div style="margin-top:8px">
+                    <button type="submit" class="btn">Save Location</button>
+                    <button type="button" id="l-reset" class="btn btn-danger">Reset</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    const API = 'http://localhost:3000/api';
+
+    // Forecasts
+    function loadForecasts(){
+        $('#forecastsTable tbody').empty();
+        $.getJSON(API + '/forecast', function(data){
+            data.forEach(row => {
+                const tr = $('<tr>');
+                tr.append($('<td>').text(row.id));
+                tr.append($('<td>').text(row.date));
+                tr.append($('<td>').text(row.f_temp));
+                tr.append($('<td>').text(row.f_pressure));
+                tr.append($('<td>').text(row.forecast));
+                const actions = $('<td>');
+                actions.append($('<button>').addClass('btn').text('Edit').on('click', ()=> editForecast(row.id)));
+                actions.append($('<button>').addClass('btn btn-danger').text('Delete').on('click', ()=> deleteForecast(row.id)));
+                tr.append(actions);
+                $('#forecastsTable tbody').append(tr);
+            });
+        });
+    }
+
+    function editForecast(id){
+        $.getJSON(API + '/forecast/' + id, function(row){
+            $('#f-id').val(row.id);
+            $('#f-date').val(row.date);
+            $('#f-temp').val(row.f_temp);
+            $('#f-pressure').val(row.f_pressure);
+            $('#f-forecast').val(row.forecast);
+            // leave location/p_prev fields for create
+        });
+    }
+
+    function deleteForecast(id){
+        if(!confirm('Delete forecast '+id+'?')) return;
+        $.ajax({url:API + '/forecast/' + id, type:'DELETE'})
+        .always(()=> loadForecasts());
+    }
+
+    $('#forecastForm').on('submit', function(e){
+        e.preventDefault();
+        const id = $('#f-id').val();
+        const payload = {
+            date: $('#f-date').val(),
+            f_temp: parseFloat($('#f-temp').val()),
+            f_pressure: parseFloat($('#f-pressure').val()),
+            forecast: $('#f-forecast').val()
+        };
+        if(id){
+            $.ajax({url:API + '/forecast/' + id, type:'PUT', contentType:'application/json', data: JSON.stringify(payload)})
+            .done(()=>{loadForecasts(); $('#f-reset').click();});
+        } else {
+            // create requires additional fields
+            payload.location = $('#f-location').val();
+            payload.p_temp = parseFloat($('#f-p-temp').val());
+            payload.p_pressure = parseFloat($('#f-p-pressure').val());
+            $.ajax({url:API + '/forecast', type:'POST', contentType:'application/json', data: JSON.stringify(payload)})
+            .done(()=>{loadForecasts(); $('#f-reset').click();});
+        }
+    });
+
+    $('#f-reset').on('click', function(){
+        $('#f-id').val(''); $('#f-date').val(''); $('#f-temp').val(''); $('#f-pressure').val(''); $('#f-forecast').val(''); $('#f-location').val(''); $('#f-p-temp').val(''); $('#f-p-pressure').val('');
+    });
+
+    $('#refreshForecasts').on('click', loadForecasts);
+
+    // Locations
+    function loadLocations(){
+        $('#locationsTable tbody').empty();
+        $.getJSON(API + '/location', function(data){
+            data.forEach(row => {
+                const tr = $('<tr>');
+                tr.append($('<td>').text(row.id));
+                tr.append($('<td>').text(row.location));
+                tr.append($('<td>').text(row.p_temp));
+                tr.append($('<td>').text(row.p_pressure));
+                const actions = $('<td>');
+                actions.append($('<button>').addClass('btn').text('Edit').on('click', ()=> editLocation(row.id)));
+                actions.append($('<button>').addClass('btn btn-danger').text('Delete').on('click', ()=> deleteLocation(row.id)));
+                tr.append(actions);
+                $('#locationsTable tbody').append(tr);
+            });
+        });
+    }
+
+    function editLocation(id){
+        $.getJSON(API + '/location/' + id, function(row){
+            $('#l-id').val(row.id);
+            $('#l-location').val(row.location);
+            $('#l-p-temp').val(row.p_temp);
+            $('#l-p-pressure').val(row.p_pressure);
+        });
+    }
+
+    function deleteLocation(id){
+        if(!confirm('Delete location row '+id+'?')) return;
+        $.ajax({url:API + '/location/' + id, type:'DELETE'})
+        .always(()=> loadLocations());
+    }
+
+    $('#locationForm').on('submit', function(e){
+        e.preventDefault();
+        const id = $('#l-id').val();
+        const payload = {
+            location: $('#l-location').val(),
+            p_temp: parseFloat($('#l-p-temp').val()),
+            p_pressure: parseFloat($('#l-p-pressure').val())
+        };
+        if(id){
+            $.ajax({url:API + '/location/' + id, type:'PUT', contentType:'application/json', data: JSON.stringify(payload)})
+            .done(()=>{loadLocations(); $('#l-reset').click();});
+        } else {
+            // create requires other weather fields; include simple defaults if user didn't provide
+            payload.date = $('#l-date').val() || new Date().toISOString().slice(0,10);
+            payload.forecast = $('#l-forecast').val() || 'n/a';
+            payload.f_temp = parseFloat($('#l-f-temp').val()) || 0;
+            payload.f_pressure = parseFloat($('#l-f-pressure').val()) || 0;
+            $.ajax({url:API + '/location', type:'POST', contentType:'application/json', data: JSON.stringify(payload)})
+            .done(()=>{loadLocations(); $('#l-reset').click();});
+        }
+    });
+
+    $('#l-reset').on('click', function(){
+        $('#l-id').val(''); $('#l-location').val(''); $('#l-p-temp').val(''); $('#l-p-pressure').val(''); $('#l-date').val(''); $('#l-forecast').val(''); $('#l-f-temp').val(''); $('#l-f-pressure').val('');
+    });
+
+    $('#refreshLocations').on('click', loadLocations);
+
+    // initial load
+    $(function(){ loadForecasts(); loadLocations(); });
+</script>
+</body>
+</html>
